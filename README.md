@@ -16,8 +16,11 @@ Chạy từ thư mục gốc của dự án.
 python -m pytest -q
 python -m experiments.e1_manual
 python -m experiments.e2_compare
+python -m experiments.e3_rounds
+python -m experiments.e4_depth
+python -m experiments.e5_noise
 ```
-E3, E4, E5 chưa cài đặt.
+E3–E5 lưu bảng CSV và hình PNG vào `results/`.
 
 ## Cấu trúc
 - `src/`: dữ liệu, stump, AdaBoost, hàm đánh giá
