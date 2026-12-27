@@ -61,7 +61,6 @@ def main():
         figure.tight_layout()
         figure.savefig(RESULTS_DIR / f"e4_depth_{name}.png", dpi=120)
         plt.close(figure)
-        print(f"done {name}")
 
     save_table(rows, "e4_depth")
 

@@ -22,7 +22,7 @@ python -m experiments.e5_noise
 python -m experiments.e6_validation
 python -m experiments.e7_significance
 ```
-E3–E7 lưu bảng CSV và hình PNG vào `results/`.
+E3–E5 lưu bảng CSV và hình PNG vào `results/`. E6–E7 lưu bảng CSV vào `results/`.
 
 ## Cấu trúc
 - `src/`: dữ liệu, stump, AdaBoost, hàm đánh giá

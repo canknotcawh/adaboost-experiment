@@ -42,9 +42,10 @@ def main():
     print("\nmean over seeds:")
     for name in DATASETS:
         subset = [r for r in rows if r["dataset"] == name]
-        mean = lambda key: np.mean([r[key] for r in subset])
-        print(f"{name}: mean T={mean('best_T'):.1f} test@T={mean('test_error_at_T'):.4f} "
-              f"test@100={mean('test_error_100'):.4f} test@500={mean('test_error_500'):.4f}")
+        values = {key: np.mean([r[key] for r in subset])
+                  for key in ("best_T", "test_error_at_T", "test_error_100", "test_error_500")}
+        print(f"{name}: mean T={values['best_T']:.1f} test@T={values['test_error_at_T']:.4f} "
+              f"test@100={values['test_error_100']:.4f} test@500={values['test_error_500']:.4f}")
 
 
 if __name__ == "__main__":

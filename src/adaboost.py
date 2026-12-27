@@ -13,42 +13,34 @@ class AdaBoost:
 
     def fit(self, X, y):
         weights = np.full(len(y), 1 / len(y))
-        self.stumps, self.alphas, self.errors, self.signs = [], [], [], []
+        self.stumps, self.alphas, self.errors = [], [], []
         self.weight_history = [weights]
 
         for _ in range(self.n_estimators):
             stump = self.weak_learner().fit(X, y, weights)
             prediction = stump.predict(X)
             error = weights[prediction != y].sum()
-
-            # A learner worse than chance is used with its predictions flipped.
-            sign = 1
-            if error > 0.5:
-                sign = -1
-                error = 1 - error
-
-            # error == 0.5 after flipping: no learner better than chance.
+            # Both built-in learners include a constant classifier, so error <= 0.5.
             if error >= 0.5:
                 break
 
             clipped = max(error, EPS)
             alpha = 0.5 * np.log((1 - clipped) / clipped)
             self.stumps.append(stump)
-            self.signs.append(sign)
             self.alphas.append(alpha)
             self.errors.append(error)
             if error <= EPS:
                 break
 
-            weights = weights * np.exp(-alpha * sign * y * prediction)
+            weights = weights * np.exp(-alpha * y * prediction)
             weights /= weights.sum()
             self.weight_history.append(weights)
         return self
 
     def staged_scores(self, X):
         score = np.zeros(len(X))
-        for alpha, sign, stump in zip(self.alphas, self.signs, self.stumps):
-            score = score + alpha * sign * stump.predict(X)
+        for alpha, stump in zip(self.alphas, self.stumps):
+            score = score + alpha * stump.predict(X)
             yield score
 
     def decision_function(self, X):
