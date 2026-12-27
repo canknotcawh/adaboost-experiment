@@ -8,7 +8,7 @@
 
 ## 26/12
 - [x] Viết E3, E4, E5 và lưu bảng, hình vào `results/`
-- [ ] Đối chiếu slide, điền mục 2 và 4 của báo cáo — đã điền theo công thức chuẩn; còn đối chiếu với slide bài giảng
+- [x] Đối chiếu slide, điền mục 2 và 4 của báo cáo (slide Princeton COS 226, mục AdaBoost trang 21–25)
 
 ## 27/12 (nên xong trước 18:00)
 - [x] Viết nhận xét kết quả, hoàn thiện báo cáo

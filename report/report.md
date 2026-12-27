@@ -45,23 +45,26 @@ Decision stump: $h(x) = s \cdot \mathrm{sign}(x_j - \theta)$ với một đặc 
   - Với mỗi đặc trưng: sắp xếp mẫu theo giá trị (`argsort` ổn định), tính `cumsum(weights * y)`. Với vị trí tách $i$ (dự đoán $-1$ cho phần bên trái, $+1$ cho phần bên phải), lỗi bằng `tổng trọng số lớp -1 + cumsum(w*y)[i]`. Cực tính ngược lại có lỗi `tổng trọng số - lỗi`.
   - Chỉ xét vị trí tách có `values[i] < values[i+1]` (không tách giữa hai giá trị bằng nhau). Ngưỡng là trung điểm hai giá trị kề nhau.
   - Chỉ nhận stump mới nếu lỗi nhỏ hơn lỗi hiện tại quá `1e-12` (ưu tiên stump đơn giản hơn khi bằng nhau). Nhờ vậy mỗi vòng chỉ cần $O(d \cdot N\log N)$.
-- `src/adaboost.py` — `AdaBoost.fit(X, y)`:
+- `src/tree.py` — `DecisionTree(max_depth=d)` với `fit(X, y, weights)`, `predict(X)`: cây nhị phân độ sâu tối đa `d`, chọn cách tách để cực tiểu tổng lỗi 0-1 có trọng số của hai con (cùng tiêu chí với stump). Với `max_depth=1`, cây có sức mạnh như stump. Dùng làm bộ học yếu tùy chọn cho AdaBoost.
+- `src/adaboost.py` — `AdaBoost(n_estimators, weak_learner)`:
+  - `weak_learner` mặc định là `DecisionStump`; có thể truyền `lambda: DecisionTree(max_depth=d)`.
   - Trọng số ban đầu $1/N$; lưu `weight_history` để đối chiếu tính tay.
-  - Dừng khi đủ `n_estimators` vòng, khi $e_t = 0$ (đã phân loại đúng hoàn toàn) hoặc khi $e_t \ge 0{,}5$ (không còn bộ học yếu tốt hơn đoán ngẫu nhiên).
+  - Dừng khi đủ `n_estimators` vòng, khi $e_t = 0$ (đã phân loại đúng hoàn toàn) hoặc khi $e_t = 0{,}5$ (hòa, không còn bộ học yếu tốt hơn đoán ngẫu nhiên).
+  - Nếu $e_t > 0{,}5$ thì lật dự đoán của bộ học yếu (nhân $-1$) để lỗi thành $1 - e_t < 0{,}5$, rồi dùng như bình thường (`signs` lưu dấu lật).
   - $\alpha_t$ dùng $e_t$ được kẹp tại `EPS = 1e-10` để tránh chia cho 0.
   - Cập nhật trọng số theo công thức mũ rồi chuẩn hoá bằng tổng trọng số mới.
   - `staged_predict`, `decision_function`, `predict`, `training_bound` (tích $\prod 2\sqrt{e_t(1-e_t)}$).
 - `src/data.py`: tải dữ liệu, đổi nhãn về {-1, +1}; `flip_labels` đảo nhãn một tỷ lệ mẫu (chỉ dùng cho tập huấn luyện).
 - `src/evaluate.py`: 5-fold stratified cross-validation (`cross_validate`) và ghi bảng CSV (`save_table`).
-- `experiments/e1_manual.py` ... `experiments/e5_noise.py`: mỗi thí nghiệm một file. Hình vẽ dùng backend `Agg` (không cần màn hình).
+- `experiments/e1_manual.py` ... `experiments/e7_significance.py`: mỗi thí nghiệm một file. Hình vẽ dùng backend `Agg` (không cần màn hình).
 
 ## 4. So sánh cài đặt với bài giảng
-Ghi chú: cột "Bài giảng" đối chiếu với nội dung bài giảng được cung cấp (phiên bản đơn giản và mô tả phiên bản đầy đủ). Các hình ví dụ trong slide không có trong kho mã nên chưa đối chiếu được phần hình.
+Ghi chú: cột "Bài giảng" đối chiếu với slide bài giảng Princeton COS 226 (mục Multiplicative Weights, phần classification và AdaBoost, trang 21–25) và phần chữ bài giảng được cung cấp. Slide trang 24 ghi bản đơn giản (khởi tạo $1/n$, chọn stump theo trọng số, nhân đôi trọng số điểm sai, chuẩn hoá, bỏ phiếu đa số) và nêu bản đầy đủ khác ở hai điểm: hệ số nhân khi cập nhật phụ thuộc lỗi của stump, và khi dự đoán thì ưu tiên stump tốt hơn thay vì đa số đơn giản. Ví dụ ở trang 25 dùng bản đơn giản không chuẩn hoá, trọng số theo đơn vị $1/8$, nên sau mỗi vòng trọng số là bội của $1/8$ (luỹ thừa của 2).
 
 | Điểm so sánh | Bài giảng | Cài đặt của em | scikit-learn |
 | --- | --- | --- | --- |
 | Trọng số ban đầu | Mỗi mẫu $1/N$ | Mỗi mẫu $1/N$ | Mỗi mẫu $1/N$ |
-| Hệ số alpha | Bản đơn giản: không có alpha, mỗi stump một phiếu. Bản đầy đủ: hệ số phụ thuộc tỷ lệ lỗi, chuẩn là $\frac{1}{2} \ln((1-e)/e)$ | $\frac{1}{2} \ln((1-e)/e)$, $e$ kẹp tại `EPS = 1e-10` | $\ln((1-e)/e) \cdot \gamma$, với $\gamma$ là `learning_rate` |
+| Hệ số alpha | Bản đơn giản: không có alpha, mỗi stump một phiếu. Bản đầy đủ: slide chỉ nói hệ số phụ thuộc lỗi của stump, không ghi công thức; công thức chuẩn là $\frac{1}{2} \ln((1-e)/e)$ | $\frac{1}{2} \ln((1-e)/e)$, $e$ kẹp tại `EPS = 1e-10` | $\ln((1-e)/e) \cdot \gamma$, với $\gamma$ là `learning_rate` |
 | Chọn stump | Cây độ sâu 1 có tổng trọng số các điểm phân loại đúng lớn nhất (tương đương lỗi có trọng số nhỏ nhất) | Quét mọi đặc trưng, mọi ngưỡng, cả hai cực tính; lỗi có trọng số nhỏ nhất; có phương án hằng số khi không có split tốt hơn | Cây độ sâu 1, tách theo Gini |
 | Cập nhật trọng số | Bản đơn giản: nhân đôi trọng số mẫu sai, chuẩn hoá. Bản đầy đủ: nhân mẫu sai với hệ số lớn hơn 1, mẫu đúng với hệ số nhỏ hơn 1, chuẩn hoá | $D_{t+1}(i) \propto D_t(i)\exp(-\alpha_t y_i h_t(x_i))$, chuẩn hoá bằng tổng (mẫu sai nhân $\exp(\alpha_t) > 1$, mẫu đúng nhân $\exp(-\alpha_t) < 1$) | Mẫu sai nhân $\exp(\alpha_t)$, mẫu đúng nhân $\exp(-\alpha_t)$, chuẩn hoá |
 | Dự đoán | Bản đơn giản: bỏ phiếu đa số, mỗi stump một phiếu. Bản đầy đủ: bỏ phiếu có trọng số, ưu tiên stump tốt hơn | $\mathrm{sign}\left(\sum_{t=1}^{T} \alpha_t h_t(x)\right)$ | $\mathrm{sign}\left(\sum_{t=1}^{T} \alpha_t h_t(x)\right)$ |
@@ -71,7 +74,8 @@ Giải thích khác biệt:
 - Dự án cài phiên bản đầy đủ, không phải phiên bản đơn giản. Ví dụ trong E1: sau vòng 1, trọng số là $0{,}0714$ và $0{,}1667$, tỷ lệ $2{,}333$ (bằng $e^{2\alpha_1}$); phiên bản đơn giản sẽ cho tỷ lệ $2$. Bởi vậy mảng trọng số của phiên bản đơn giản luôn là luỹ thừa của 2 (sau khi bỏ chuẩn hoá), còn ở đây thì không.
 - scikit-learn dùng $\alpha_t = \ln((1-e)/e) \cdot \gamma$ (gấp đôi hệ số của em khi $\gamma = 1$). Việc nhân đôi $\alpha$ không đổi dấu của $\sum \alpha_t h_t$ nếu mọi $\alpha_t$ cùng nhân đôi, nhưng làm bước cập nhật trọng số mạnh hơn. Vì vậy kết quả của hai cài đặt không buộc phải trùng nhau.
 - scikit-learn chọn stump bằng tiêu chí Gini trên trọng số mẫu, không phải trực tiếp cực tiểu lỗi 0-1 có trọng số; stump có thể khác nhau khi có nhiều split gần tối ưu.
-- scikit-learn không có điều kiện dừng $e \ge 0{,}5$; nó dừng khi lỗi huấn luyện bằng 0.
+- scikit-learn không có điều kiện dừng $e \ge 0{,}5$; nó dừng khi lỗi huấn luyện bằng 0. Bản tự cài lật dự đoán khi $e > 0{,}5$ nên cũng không dừng sớm vì lý do này; chỉ dừng khi $e = 0{,}5$ đúng bằng hòa.
+- Bản tự cài dùng cùng một tiêu chí (lỗi 0-1 có trọng số) cho cả stump và cây độ sâu `d` (`src/tree.py`), nên E4 so sánh được ảnh hưởng của bộ học yếu và của thư viện trên cùng dữ liệu.
 
 ## 5. Thí nghiệm
 Tất cả bảng và hình ở `results/`.
@@ -120,19 +124,58 @@ Chia 70/30 stratified (`random_state=42`), `AdaBoost(n_estimators=500)`, `staged
 | hastie | 0,4474 | không đạt | 0,957 | 0,712 | 0,436 | 0,1781 | 0,0914 (488) | 0,0978 |
 
 ### E4. Độ sâu bộ học yếu
-Chia 70/30 stratified (`random_state=42`), `AdaBoostClassifier(DecisionTreeClassifier(max_depth=d), n_estimators=300, random_state=42)`, d = 1, 2, 3. Bảng: `results/e4_depth.csv`; hình: `results/e4_depth_<dataset>.png`.
+Chia 70/30 stratified (`random_state=42`), 300 vòng, d = 1, 2, 3. Chạy hai bản: "ours" (AdaBoost của em + cây `src/tree.py`) và "sklearn" (`AdaBoostClassifier(DecisionTreeClassifier(max_depth=d), n_estimators=300, random_state=42)`). Bảng: `results/e4_depth.csv`; hình: `results/e4_depth_<dataset>.png` (liền nét: ours, nét đứt: sklearn).
 
-| Dataset | Depth | Train err T=300 | Test err T=300 | Test err nhỏ nhất |
+| Dataset | Bản | Depth | Train err T=300 | Test err T=300 | Test err nhỏ nhất |
+| --- | --- | --- | --- | --- | --- |
+| breast_cancer | ours | 1 | 0,0000 | 0,0351 | 0,0292 |
+| breast_cancer | ours | 2 | 0,0000 | 0,0351 | 0,0292 |
+| breast_cancer | ours | 3 | 0,0000 | 0,0351 | 0,0234 |
+| breast_cancer | sklearn | 1 | 0,0000 | 0,0409 | 0,0351 |
+| breast_cancer | sklearn | 2 | 0,0000 | 0,0292 | 0,0234 |
+| breast_cancer | sklearn | 3 | 0,0000 | 0,0351 | 0,0292 |
+| spambase | ours | 1 | 0,0398 | 0,0514 | 0,0507 |
+| spambase | ours | 2 | 0,0019 | 0,0485 | 0,0463 |
+| spambase | ours | 3 | 0,0003 | 0,0514 | 0,0485 |
+| spambase | sklearn | 1 | 0,0531 | 0,0594 | 0,0594 |
+| spambase | sklearn | 2 | 0,0292 | 0,0434 | 0,0434 |
+| spambase | sklearn | 3 | 0,0050 | 0,0442 | 0,0434 |
+| ionosphere | ours | 1 | 0,0000 | 0,0755 | 0,0660 |
+| ionosphere | ours | 2 | 0,0000 | 0,0660 | 0,0660 |
+| ionosphere | ours | 3 | 0,0000 | 0,0472 | 0,0472 |
+| ionosphere | sklearn | 1 | 0,0000 | 0,0566 | 0,0283 |
+| ionosphere | sklearn | 2 | 0,0000 | 0,0755 | 0,0472 |
+| ionosphere | sklearn | 3 | 0,0000 | 0,0660 | 0,0377 |
+
+So sánh khi đã dùng cùng loại bộ học yếu:
+- Với cùng độ sâu, hai bản vẫn lệch nhau (tối đa 1,9 điểm, ví dụ ionosphere độ sâu 1: 0,0755 so với 0,0566). Lý do chính là tiêu chí chọn split khác nhau: bản tự cài dùng lỗi 0-1 có trọng số, sklearn dùng Gini.
+- Trên breast_cancer, độ sâu 2 cho kết quả tốt nhất ở cả hai bản (cùng 0,0292 ở sklearn, 0,0351 ở ours). Trên spambase, độ sâu 2 tốt nhất (0,0485 ours, 0,0434 sklearn). Trên ionosphere, bản tự cài tốt nhất ở độ sâu 3 (0,0472), sklearn tốt nhất ở độ sâu 1 (0,0566).
+- Ở cả hai bản, tăng độ sâu làm lỗi huấn luyện về 0 nhanh hơn (spambase: 0,0003–0,0050 ở độ sâu 3 so với 0,0398–0,0531 ở độ sâu 1), nhưng lỗi test không giảm theo.
+
+### E6. Chọn T bằng tập validation
+5 seed (42–46). Mỗi seed: giữ 30% làm test, phần còn lại chia fit/validation 70/30 (stratified). Fit `AdaBoost(n_estimators=500)` trên tập fit; chọn $T^*$ là vòng có lỗi validation nhỏ nhất (ưu tiên vòng nhỏ hơn khi bằng nhau); đo lỗi test tại $T^*$. Bảng: `results/e6_validation.csv`.
+
+| Dataset | T trung bình | Lỗi test tại T* | Lỗi test tại T=100 | Lỗi test tại T=500 |
 | --- | --- | --- | --- | --- |
-| breast_cancer | 1 | 0,0000 | 0,0409 | 0,0351 |
-| breast_cancer | 2 | 0,0000 | 0,0292 | 0,0234 |
-| breast_cancer | 3 | 0,0000 | 0,0351 | 0,0292 |
-| spambase | 1 | 0,0531 | 0,0594 | 0,0594 |
-| spambase | 2 | 0,0292 | 0,0434 | 0,0434 |
-| spambase | 3 | 0,0050 | 0,0442 | 0,0434 |
-| ionosphere | 1 | 0,0000 | 0,0566 | 0,0283 |
-| ionosphere | 2 | 0,0000 | 0,0755 | 0,0472 |
-| ionosphere | 3 | 0,0000 | 0,0660 | 0,0377 |
+| breast_cancer | 30,8 | 0,0433 | 0,0339 | 0,0339 |
+| spambase | 158,6 | 0,0578 | 0,0594 | 0,0585 |
+| ionosphere | 41,8 | 0,1094 | 0,0962 | 0,1038 |
+
+Chọn T theo validation không cải thiện lỗi test so với T cố định. Trên breast_cancer và ionosphere, lỗi test tại $T^*$ cao hơn ở T=100; trên spambase thì nhỉnh hơn chút. Tập validation nhỏ (ví dụ ionosphere còn khoảng 74 mẫu: 20% của 70% của 351) nên lỗi validation dao động mạnh và $T^*$ bị chọn quá nhỏ (trung bình 30–42 vòng). Đường lỗi test ở E3 khá phẳng sau giai đoạn giảm đầu, vì vậy T cố định trong khoảng 100–500 ổn định hơn.
+
+### E7. Kiểm định thống kê
+5 lần lặp × 5 fold stratified (25 cặp accuracy), 100 vòng cho cả hai bản AdaBoost. Mỗi cặp so trên cùng một fold; dùng kiểm định hạng có dấu Wilcoxon cho hiệu accuracy ghép cặp (mức ý nghĩa 0,05). Bảng: `results/e7_significance.csv`.
+
+| Dataset | So sánh | Lệch accuracy trung bình | Thắng/25 | p-value |
+| --- | --- | --- | --- | --- |
+| breast_cancer | ours − sklearn | +0,0039 | 11 | 0,0945 |
+| breast_cancer | ours − stump | +0,0780 | 25 | 1,2e−05 |
+| spambase | ours − sklearn | +0,0050 | 19 | 0,0011 |
+| spambase | ours − stump | +0,1566 | 25 | 1,2e−05 |
+| ionosphere | ours − sklearn | −0,0142 | 7 | 0,0471 |
+| ionosphere | ours − stump | +0,0884 | 23 | 2,0e−05 |
+
+AdaBoost tự cài cao hơn stump đơn lẻ có ý nghĩa ở cả 3 bộ dữ liệu (p < 0,001). So với sklearn: chênh lệch nhỏ nhưng có ý nghĩa thống kê ở spambase (ours cao hơn, p = 0,0011) và ionosphere (sklearn cao hơn, p = 0,0471); ở breast_cancer chưa đủ bằng chứng (p = 0,0945; 8 fold hòa). Kết quả này khớp với E2.
 
 
 ### E5. Nhiễu nhãn
@@ -152,6 +195,8 @@ Chia 70/30 stratified, đảo nhãn chỉ trên tập train với tỷ lệ 0%, 
 - Chạy `python -m pytest -q`: 3/3 test đạt (stump khớp brute force, trọng số và chặn lỗi, `flip_labels`).
 - Chạy E1, E2; tính tay 3 vòng E1 và đối chiếu với code: khớp hoàn toàn.
 - Cài đặt E3, E4, E5, chạy và lưu bảng, hình vào `results/`.
+- Cài đặt `src/tree.py` (cây độ sâu giới hạn dùng tiêu chí lỗi 0-1 có trọng số), thêm `weak_learner` và xử lý lật dự đoán khi $e > 0{,}5$ cho `AdaBoost`.
+- Chạy lại E4 với cả bản tự cài lẫn scikit-learn; thêm E6 (chọn T bằng validation) và E7 (5×5 fold, kiểm định Wilcoxon); thêm `scipy` vào `requirements.txt`.
 - Viết lại báo cáo (mục 1–8), cập nhật README và TODO.
 - Chưa làm: commit và push các thay đổi mới; clone lại repo ở thư mục mới để chạy theo README; kiểm tra quyền truy cập của giảng viên và nộp bài.
 
@@ -159,15 +204,16 @@ Chia 70/30 stratified, đảo nhãn chỉ trên tập train với tỷ lệ 0%, 
 Nhận xét:
 - AdaBoost tự cài hoạt động đúng: khớp tính tay ở E1, cao hơn stump đơn lẻ rõ rệt ở E2, và gần scikit-learn (chênh lệch trong khoảng 0,7–2,6 điểm accuracy; riêng ionosphere scikit-learn tốt hơn).
 - E3: lỗi huấn luyện giảm nhanh và về 0 ở breast_cancer (T=21) và ionosphere (T=38). Trên spambase, lỗi huấn luyện còn 0,0366 ở T=500; dữ liệu có 394 dòng trùng đặc trưng, trong đó 3 nhóm trùng đặc trưng nhưng khác nhãn, nên một phần lỗi không thể sửa bằng stump. Trên hastie, lỗi huấn luyện còn 0,0696 ở T=500: dữ liệu không có mẫu trùng, chặn lỗi vẫn giảm nên cần thêm vòng (hoặc bộ học yếu mạnh hơn). Chặn lỗi luôn nằm trên lỗi huấn luyện và giảm theo T, nhưng rất lỏng sau khi lỗi huấn luyện đã bằng 0 (ví dụ breast_cancer: chặn 5,6e-14 ở T=500). Lỗi test giảm rồi chững lại; ở breast_cancer và hastie lỗi test thấp nhất ở giữa quá trình (T=85 và T=488) rồi hơi tăng nhẹ (0,0351 và 0,0978 ở T=500), tức là nhiều vòng hơn không luôn tốt hơn.
-- E4: độ sâu 2 cho lỗi test tốt nhất trên breast_cancer (0,0292) và spambase (0,0434); với ionosphere, độ sâu 1 tốt nhất (0,0566). Độ sâu 3 không cải thiện lỗi test nhưng làm lỗi huấn luyện về 0 nhanh hơn (spambase: 0,0050 so với 0,0531 của độ sâu 1), tức là dễ overfit hơn.
+- E4: độ sâu 2 cho lỗi test tốt nhất trên breast_cancer ở cả hai bản và trên spambase ở sklearn; với bản tự cài, spambase tốt nhất ở độ sâu 2 (0,0485) còn ionosphere tốt nhất ở độ sâu 3 (0,0472). Tăng độ sâu làm lỗi huấn luyện về 0 nhanh hơn (spambase: 0,0003 so với 0,0398 ở độ sâu 1) nhưng không giảm lỗi test. Khi cùng độ sâu, bản tự cài và sklearn vẫn lệch nhau tối đa 1,9 điểm do tiêu chí tách khác nhau (lỗi 0-1 so với Gini).
 - E5: khi nhiễu tăng, khoảng cách giữa AdaBoost và stump thu hẹp. Ở mức 20% nhiễu, AdaBoost thấp hơn stump trên breast_cancer (0,8784 so với 0,9123) và ionosphere (0,7962 so với 0,8245): AdaBoost tập trung vào các mẫu bị đảo nhãn nên bị nhiễu kéo lệch. Riêng spambase, AdaBoost vẫn hơn stump ở mọi mức nhiễu (0,9214 so với 0,7868 ở 20%), do bộ dữ liệu lớn (4601 mẫu) và nhiều đặc trưng nên nhiễu 20% vẫn còn đủ mẫu đúng để học. Stump gần như không đổi theo mức nhiễu vì nó chỉ chọn một ngưỡng trên một đặc trưng.
 
-Hạn chế:
-- Chỉ dùng stump (một đặc trưng, một ngưỡng) cho bản tự cài; E4 dùng cây của scikit-learn nên không tách được ảnh hưởng của bộ học yếu và của thư viện.
-- Không có tập validation để chọn T; E3 cho thấy lỗi test có thể tăng khi T lớn.
-- Mỗi cấu hình chỉ chạy một lần chia train/test (riêng E2 dùng 5-fold, E5 dùng 5 seed), chưa có kiểm định ý nghĩa thống kê.
-- $\alpha$ kẹp tại `EPS` và bỏ qua vòng có $e \ge 0{,}5$; với dữ liệu nhiễu nặng, bản cài có thể dừng sớm hơn scikit-learn.
-- Cột "Bài giảng" ở mục 4 đối chiếu với phần chữ của bài giảng; các hình ví dụ trong slide chưa xem được vì không có trong kho mã.
+- E6: chọn T theo validation không tốt hơn T cố định; lỗi test ở $T^*$ cao hơn T=100 trên breast_cancer (0,0433 so với 0,0339) và ionosphere (0,1094 so với 0,0962). Tập validation nhỏ nên lỗi validation nhiễu, $T^*$ bị chọn quá nhỏ. Đường lỗi test ở E3 khá phẳng sau giai đoạn giảm đầu.
+- E7: AdaBoost tự cài cao hơn stump có ý nghĩa ở cả 3 bộ dữ liệu (p < 0,001). So với sklearn: ours cao hơn ở spambase (p = 0,0011), thấp hơn ở ionosphere (p = 0,0471), chưa đủ bằng chứng ở breast_cancer (p = 0,0945).
+
+Hạn chế còn lại:
+- E6 cho thấy validation nhỏ chưa đủ ổn định để chọn T; chưa thử lặp nhiều lần chia validation hoặc cross-validation lồng (nested) để chọn T.
+- Kiểm định thống kê mới làm cho E2 (E7); các thí nghiệm E3–E6 chưa có kiểm định (E6 có lặp 5 seed nhưng chỉ báo trung bình).
+- Bản tự cài chọn split theo lỗi 0-1 có trọng số, scikit-learn dùng Gini; đây là khác biệt thiết kế có chủ ý, không phải lỗi, nhưng làm hai bản cho kết quả khác nhau dù cùng độ sâu.
 
 ## 8. Tài liệu tham khảo
 1. Freund, Y., Schapire, R. E. (1997). A decision-theoretic generalization of on-line learning and an application to boosting. JCSS 55(1), 119-139.
