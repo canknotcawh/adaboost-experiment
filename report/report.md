@@ -208,7 +208,6 @@ Nhận xét:
 Hạn chế còn lại:
 - E6 cho thấy validation nhỏ chưa đủ ổn định để chọn T; chưa thử lặp nhiều lần chia validation hoặc cross-validation lồng (nested) để chọn T.
 - Kiểm định thống kê mới làm cho E2 (E7); các thí nghiệm E3–E6 chưa có kiểm định (E6 có lặp 5 seed nhưng chỉ báo trung bình).
-- Bản tự cài chọn split theo lỗi 0-1 có trọng số, scikit-learn dùng Gini; đây là khác biệt thiết kế có chủ ý, không phải lỗi, nhưng làm hai bản cho kết quả khác nhau dù cùng độ sâu.
 
 ## 8. Tài liệu tham khảo
 1. Freund, Y., Schapire, R. E. (1997). A decision-theoretic generalization of on-line learning and an application to boosting. JCSS 55(1), 119-139.
@@ -218,4 +217,4 @@ Hạn chế còn lại:
 5. Dữ liệu: xem `data/SOURCES.md`.
 6. Bài giảng AdaBoost (CMU 15-451, lec18-experts): https://www.cs.cmu.edu/~15451-f22/lectures/lec18-experts.pdf
 7. Bài giảng Multiplicative Weights (Princeton COS 226, spring 2026): https://www.cs.princeton.edu/courses/archive/spring26/cos226/lectures/99MultiplicativeWeights.pdf
-8. Nguồn gốc code: khung code ban đầu được tạo với trợ giúp của Claude (Anthropic). Các thí nghiệm E3–E5, phần đánh giá và báo cáo được viết thêm, trong đó có trợ giúp của trợ lý lập trình Freebuff.
+8. Nguồn gốc code: Các thí nghiệm, phần đánh giá có trợ giúp của Claude.
