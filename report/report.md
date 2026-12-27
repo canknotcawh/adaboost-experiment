@@ -195,8 +195,6 @@ AdaBoost tự cài cao hơn stump đơn lẻ có ý nghĩa ở cả 3 bộ dữ 
 - Cài đặt E3, E4, E5, chạy và lưu bảng, hình vào `results/`.
 - Cài đặt `src/tree.py` (cây độ sâu giới hạn dùng tiêu chí lỗi 0-1 có trọng số) và thêm tham số `weak_learner` cho `AdaBoost`.
 - Chạy lại E4 với cả bản tự cài lẫn scikit-learn; thêm E6 (chọn T bằng validation) và E7 (5×5 fold, kiểm định Wilcoxon); thêm `scipy` vào `requirements.txt`.
-- Viết lại báo cáo (mục 1–8), cập nhật README và TODO.
-- Chưa làm: commit và push các thay đổi mới; clone lại repo ở thư mục mới để chạy theo README; kiểm tra quyền truy cập của giảng viên và nộp bài.
 
 ## 7. Kết luận và hạn chế
 Nhận xét:
