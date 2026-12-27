@@ -14,6 +14,8 @@ Nhãn được đổi về {-1, +1}. Chỉ số đánh giá: accuracy, F1, thờ
 ## 2. Cơ sở lý thuyết
 AdaBoost rời rạc (Freund & Schapire, 1997; Hastie và cộng sự, 2009, chương 10).
 
+Bài giảng trình bày trước phiên bản đơn giản: khởi tạo $D_1(i) = 1/N$; mỗi vòng chọn stump phân loại đúng nhiều trọng số nhất; nhân đôi trọng số các mẫu bị phân loại sai; chuẩn hoá lại; sau $T$ vòng thì bỏ phiếu đa số, mỗi stump một phiếu. Phiên bản đầy đủ — phiên bản được cài đặt trong dự án này — thay việc nhân đôi bằng hệ số $\exp(\pm\alpha_t)$ phụ thuộc lỗi $e_t$, và dùng bỏ phiếu có trọng số $\alpha_t$.
+
 Ký hiệu:
 - Tập huấn luyện $\{(x_i, y_i)\}_{i=1}^{N}$, $y_i \in \{-1, +1\}$.
 - $T$: số vòng lặp (số bộ học yếu).
@@ -29,13 +31,13 @@ Các bước:
 3. Cập nhật trọng số:
 $$D_{t+1}(i) = \frac{D_t(i)\exp(-\alpha_t y_i h_t(x_i))}{Z_t}.$$
 Mẫu bị phân loại sai được nhân $\exp(\alpha_t) > 1$, mẫu đúng được nhân $\exp(-\alpha_t) < 1$.
-4. Bộ phân loại cuối: $H(x) = \operatorname{sign}\left(\sum_{t=1}^{T} \alpha_t h_t(x)\right)$.
+4. Bộ phân loại cuối: $H(x) = \mathrm{sign}\left(\sum_{t=1}^{T} \alpha_t h_t(x)\right)$.
 
 Chặn lỗi huấn luyện: sau $T$ vòng,
 $$\frac{1}{N}\sum_{i=1}^{N}[H(x_i) \ne y_i] \le \prod_{t=1}^{T} 2\sqrt{e_t(1 - e_t)} \le \exp\left(-2\sum_{t=1}^{T}\gamma_t^2\right),$$
 với $\gamma_t = \frac{1}{2} - e_t$. Chặn này giảm theo $T$, không phụ thuộc số chiều.
 
-Decision stump: $h(x) = s \cdot \operatorname{sign}(x_j - \theta)$ với một đặc trưng $j$, một ngưỡng $\theta$ và cực tính $s \in \{-1, +1\}$ (trường hợp hằng số ứng với $\theta = -\infty$).
+Decision stump: $h(x) = s \cdot \mathrm{sign}(x_j - \theta)$ với một đặc trưng $j$, một ngưỡng $\theta$ và cực tính $s \in \{-1, +1\}$ (trường hợp hằng số ứng với $\theta = -\infty$).
 
 ## 3. Cài đặt
 - `src/stump.py` — `DecisionStump.fit(X, y, weights)`:
@@ -54,17 +56,20 @@ Decision stump: $h(x) = s \cdot \operatorname{sign}(x_j - \theta)$ với một �
 - `experiments/e1_manual.py` ... `experiments/e5_noise.py`: mỗi thí nghiệm một file. Hình vẽ dùng backend `Agg` (không cần màn hình).
 
 ## 4. So sánh cài đặt với bài giảng
-Ghi chú: cột "Bài giảng" ghi theo công thức chuẩn của AdaBoost rời rạc (Freund & Schapire, 1997; Hastie và cộng sự, 2009). Cần đối chiếu lại với slide bài giảng của môn học.
+Ghi chú: cột "Bài giảng" đối chiếu với nội dung bài giảng được cung cấp (phiên bản đơn giản và mô tả phiên bản đầy đủ). Các hình ví dụ trong slide không có trong kho mã nên chưa đối chiếu được phần hình.
 
 | Điểm so sánh | Bài giảng | Cài đặt của em | scikit-learn |
 | --- | --- | --- | --- |
-| Hệ số alpha | $1/2 \ln((1-e)/e)$ | $1/2 \ln((1-e)/e)$, $e$ kẹp tại `EPS = 1e-10` | $\ln((1-e)/e) \cdot \text{learning\_rate}$ |
-| Chọn stump | Cây độ sâu 1 có lỗi có trọng số nhỏ nhất | Quét mọi đặc trưng, mọi ngưỡng, cả hai cực tính; lỗi có trọng số nhỏ nhất; có phương án hằng số khi không có split tốt hơn | Cây độ sâu 1, tách theo Gini |
-| Cập nhật trọng số | Công thức mũ, chuẩn hoá | $D_{t+1}(i) \propto D_t(i)\exp(-\alpha_t y_i h_t(x_i))$, chuẩn hoá bằng tổng | Tăng trọng số mẫu sai, chuẩn hoá |
+| Trọng số ban đầu | Mỗi mẫu $1/N$ | Mỗi mẫu $1/N$ | Mỗi mẫu $1/N$ |
+| Hệ số alpha | Bản đơn giản: không có alpha, mỗi stump một phiếu. Bản đầy đủ: hệ số phụ thuộc tỷ lệ lỗi, chuẩn là $\frac{1}{2} \ln((1-e)/e)$ | $\frac{1}{2} \ln((1-e)/e)$, $e$ kẹp tại `EPS = 1e-10` | $\ln((1-e)/e) \cdot \gamma$, với $\gamma$ là `learning_rate` |
+| Chọn stump | Cây độ sâu 1 có tổng trọng số các điểm phân loại đúng lớn nhất (tương đương lỗi có trọng số nhỏ nhất) | Quét mọi đặc trưng, mọi ngưỡng, cả hai cực tính; lỗi có trọng số nhỏ nhất; có phương án hằng số khi không có split tốt hơn | Cây độ sâu 1, tách theo Gini |
+| Cập nhật trọng số | Bản đơn giản: nhân đôi trọng số mẫu sai, chuẩn hoá. Bản đầy đủ: nhân mẫu sai với hệ số lớn hơn 1, mẫu đúng với hệ số nhỏ hơn 1, chuẩn hoá | $D_{t+1}(i) \propto D_t(i)\exp(-\alpha_t y_i h_t(x_i))$, chuẩn hoá bằng tổng (mẫu sai nhân $\exp(\alpha_t) > 1$, mẫu đúng nhân $\exp(-\alpha_t) < 1$) | Mẫu sai nhân $\exp(\alpha_t)$, mẫu đúng nhân $\exp(-\alpha_t)$, chuẩn hoá |
+| Dự đoán | Bản đơn giản: bỏ phiếu đa số, mỗi stump một phiếu. Bản đầy đủ: bỏ phiếu có trọng số, ưu tiên stump tốt hơn | $\mathrm{sign}\left(\sum_{t=1}^{T} \alpha_t h_t(x)\right)$ | $\mathrm{sign}\left(\sum_{t=1}^{T} \alpha_t h_t(x)\right)$ |
 | Điều kiện dừng | Đủ T vòng | Đủ T vòng, $e = 0$ hoặc $e \ge 0{,}5$ | Đủ T vòng hoặc khớp hoàn toàn |
 
 Giải thích khác biệt:
-- scikit-learn dùng $\alpha_t = \ln((1-e)/e) \cdot \text{learning\_rate}$ (gấp đôi hệ số của em khi `learning_rate = 1`). Việc nhân đôi $\alpha$ không đổi dấu của $\sum \alpha_t h_t$ nếu mọi $\alpha_t$ cùng nhân đôi, nhưng làm bước cập nhật trọng số mạnh hơn. Vì vậy kết quả của hai cài đặt không buộc phải trùng nhau.
+- Dự án cài phiên bản đầy đủ, không phải phiên bản đơn giản. Ví dụ trong E1: sau vòng 1, trọng số là $0{,}0714$ và $0{,}1667$, tỷ lệ $2{,}333$ (bằng $e^{2\alpha_1}$); phiên bản đơn giản sẽ cho tỷ lệ $2$. Bởi vậy mảng trọng số của phiên bản đơn giản luôn là luỹ thừa của 2 (sau khi bỏ chuẩn hoá), còn ở đây thì không.
+- scikit-learn dùng $\alpha_t = \ln((1-e)/e) \cdot \gamma$ (gấp đôi hệ số của em khi $\gamma = 1$). Việc nhân đôi $\alpha$ không đổi dấu của $\sum \alpha_t h_t$ nếu mọi $\alpha_t$ cùng nhân đôi, nhưng làm bước cập nhật trọng số mạnh hơn. Vì vậy kết quả của hai cài đặt không buộc phải trùng nhau.
 - scikit-learn chọn stump bằng tiêu chí Gini trên trọng số mẫu, không phải trực tiếp cực tiểu lỗi 0-1 có trọng số; stump có thể khác nhau khi có nhiều split gần tối ưu.
 - scikit-learn không có điều kiện dừng $e \ge 0{,}5$; nó dừng khi lỗi huấn luyện bằng 0.
 
@@ -162,7 +167,7 @@ Hạn chế:
 - Không có tập validation để chọn T; E3 cho thấy lỗi test có thể tăng khi T lớn.
 - Mỗi cấu hình chỉ chạy một lần chia train/test (riêng E2 dùng 5-fold, E5 dùng 5 seed), chưa có kiểm định ý nghĩa thống kê.
 - $\alpha$ kẹp tại `EPS` và bỏ qua vòng có $e \ge 0{,}5$; với dữ liệu nhiễu nặng, bản cài có thể dừng sớm hơn scikit-learn.
-- Cột "Bài giảng" ở mục 4 ghi theo công thức chuẩn, chưa đối chiếu với slide của môn học.
+- Cột "Bài giảng" ở mục 4 đối chiếu với phần chữ của bài giảng; các hình ví dụ trong slide chưa xem được vì không có trong kho mã.
 
 ## 8. Tài liệu tham khảo
 1. Freund, Y., Schapire, R. E. (1997). A decision-theoretic generalization of on-line learning and an application to boosting. JCSS 55(1), 119-139.
@@ -170,4 +175,6 @@ Hạn chế:
 3. Hastie, T., Tibshirani, R., Friedman, J. (2009). The Elements of Statistical Learning, 2nd ed., chapter 10.
 4. scikit-learn, AdaBoostClassifier. https://scikit-learn.org
 5. Dữ liệu: xem `data/SOURCES.md`.
-6. Nguồn gốc code: khung code ban đầu được tạo với trợ giúp của Claude (Anthropic). Các thí nghiệm E3–E5, phần đánh giá và báo cáo được viết thêm, trong đó có trợ giúp của trợ lý lập trình Freebuff.
+6. Bài giảng AdaBoost (CMU 15-451, lec18-experts): https://www.cs.cmu.edu/~15451-f22/lectures/lec18-experts.pdf
+7. Bài giảng Multiplicative Weights (Princeton COS 226, spring 2026): https://www.cs.princeton.edu/courses/archive/spring26/cos226/lectures/99MultiplicativeWeights.pdf
+8. Nguồn gốc code: khung code ban đầu được tạo với trợ giúp của Claude (Anthropic). Các thí nghiệm E3–E5, phần đánh giá và báo cáo được viết thêm, trong đó có trợ giúp của trợ lý lập trình Freebuff.
